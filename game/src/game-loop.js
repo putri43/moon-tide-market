@@ -10,6 +10,7 @@ import {
 import { ORDERS, SHOP_ITEMS, orderProgress, orderReady, crateValue } from './market-orders.js';
 import {
   STAGE_W, STAGE_H, WATER_Y, drawSky, drawMoon, drawWater,
+  drawSpotLandmark, drawWeather,
   drawCurrentLabel, drawDock, drawAngler, drawLine, drawBobber,
 } from './render-scene.js';
 import { drawGiantFish, drawSplash, drawCrateFish, fishMouthPoint } from './render-fish.js';
@@ -316,22 +317,40 @@ export class MoonTideMarket {
       this.fish = { species: moonKoi, kg: 8.4, distance: 34, behaviour: 'leap', behaviourTimer: 9, leap: 0.85, slackTimer: 0, snapTimer: 0 };
       this.message = '';
     } else if (name === 'cast') {
+      // A different water, weather and fish than the cover: Coral Reef
+      // in the rain, a flat Velvet Ray rising to a shrimp in the current.
+      this.spotIndex = 4;
+      this.weather = WEATHERS[2]; // Rain
+      this.order = ORDERS[20]; // 1x Velvet Ray
+      this.baitIndex = 3; // Shrimp
+      this.baitStock = { Shrimp: 9 };
       this.state = 'wait';
       this.tension = 18;
       const bx = silverCurrentCentreX(600, this.hour, this.spot, this.t);
       this.bobber = { x: bx + 150, y: 596, anim: 1 };
       this.bobberInCurrent = true;
-      this.fish = { species: moonKoi, kg: 8.4, distance: 60, behaviour: 'rest', behaviourTimer: 9, leap: 0.4, slackTimer: 0, snapTimer: 0 };
+      this.fish = { species: speciesByName('Velvet Ray'), kg: 9.8, distance: 60, behaviour: 'rest', behaviourTimer: 9, leap: 0.4, slackTimer: 0, snapTimer: 0 };
       this.message = '';
     } else if (name === 'catch') {
+      // Moon Lake under a clear sky: the legendary Dawn Leviathan,
+      // new to the log (24/36), taken on a Dawn Pearl.
+      this.spotIndex = 2;
+      this.weather = WEATHERS[0]; // Clear
+      this.order = ORDERS[1]; // Moon Koi over 5 kg
+      this.baitIndex = 11; // Dawn Pearl
+      this.baitStock = { 'Dawn Pearl': 2 };
+      SPECIES.slice(0, 24).forEach((s, i) => { this.log[s.name] = +(1 + i * 0.3).toFixed(1); });
+      const leviathan = speciesByName('Dawn Leviathan');
       this.state = 'caught';
       this.tension = 14;
       this.caughtToday = 18;
-      this.kgToday = 51.0;
-      this.fish = { species: moonKoi, kg: 8.4, distance: 0, behaviour: 'rest', behaviourTimer: 9, leap: 0, slackTimer: 0, snapTimer: 0 };
-      this.lastCatch = { species: moonKoi, kg: 8.4, isNew: true, value: 120 };
+      this.kgToday = 67.1;
+      this.fish = { species: leviathan, kg: 24.5, distance: 0, behaviour: 'rest', behaviourTimer: 9, leap: 0, slackTimer: 0, snapTimer: 0 };
+      this.lastCatch = { species: leviathan, kg: 24.5, isNew: true, value: 2140 };
       this.message = '';
     } else if (name === 'market') {
+      this.spotIndex = 6; // Old Harbour cranes at dawn
+      this.weather = WEATHERS[5]; // Red Sky
       this.state = 'fight';
       this.panelMode = 'market';
       this.hour = 5.15;
@@ -352,6 +371,7 @@ export class MoonTideMarket {
     drawSky(ctx, this.spot, dawn, this.t);
     drawMoon(ctx, dawn);
     drawWater(ctx, this.spot, dawn, this.hour, this.t);
+    drawSpotLandmark(ctx, this.spotIndex, this.spot.accent, dawn);
     drawCurrentLabel(ctx, this.spot, this.hour, this.t);
 
     let mouth = null;
@@ -385,7 +405,7 @@ export class MoonTideMarket {
       const hue = this.fish ? this.fish.species.hue : 320;
       if (shotCast) {
         drawSplash(ctx, bx - 260, 712, 1.15, this.t, 0.3);
-        mouth = drawGiantFish(ctx, { cx: bx - 300, cy: 622, len: 660, hue, shape: 'deep', bend: 96, angle: -0.10, t: this.t });
+        mouth = drawGiantFish(ctx, { cx: bx - 300, cy: 622, len: 660, hue, shape: this.fish.species.shape, bend: 96, angle: -0.10, t: this.t });
         fishDrawn = { cx: bx - 300, cy: 622, len: 660 };
       } else {
         drawGiantFish(ctx, { cx: bx - 190, cy: by + 118, len: 620, hue, shape: 'deep', bend: 60, angle: -0.08, t: this.t, alpha: 0.5, silhouette: true });
@@ -450,6 +470,7 @@ export class MoonTideMarket {
       label(ctx, 'CAST INTO THE CURRENT +BITE', this.bobber.x - 40, 392, 40, '#ffd23e', 'center', 900);
     }
 
+    drawWeather(ctx, this.weather.name, this.t);
     this.drawHud(ctx);
     if (inCatch && this.lastCatch) this.drawCatchCard(ctx);
     if (this.panelMode === 'shop') this.drawShop(ctx);

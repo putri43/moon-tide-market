@@ -149,6 +149,127 @@ export function drawWater(ctx, spot, dawn, hour, t) {
   ctx.fillRect(0, WATER_Y - 2, STAGE_W, 3);
 }
 
+// One silhouette landmark per spot, on the horizon behind the fish, so
+// travelling to a new water visibly changes the frame: village roofs,
+// river bridge, lake pagoda, marsh dead-tree, lit coral, snow peaks,
+// harbour cranes, the hollow arch. Accent = the spot's own colour.
+export function drawSpotLandmark(ctx, spotIndex, accent, dawn) {
+  const base = WATER_Y + 2;
+  const dark = dawn ? 'rgba(44,28,58,0.92)' : 'rgba(7,14,36,0.94)';
+  ctx.save();
+  ctx.fillStyle = dark;
+  ctx.strokeStyle = dark;
+  if (spotIndex === 0) { // Village Dock: roofs + lit windows, left shore
+    for (const [x, w, h] of [[24, 92, 58], [128, 74, 44], [214, 104, 66]]) {
+      ctx.fillRect(x, base - h, w, h);
+      ctx.beginPath(); ctx.moveTo(x - 8, base - h); ctx.lineTo(x + w / 2, base - h - 30); ctx.lineTo(x + w + 8, base - h); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = accent;
+      ctx.fillRect(x + 14, base - h + 16, 12, 14); ctx.fillRect(x + w - 28, base - h + 16, 12, 14);
+      ctx.fillStyle = dark;
+    }
+  } else if (spotIndex === 1) { // River Mouth: arched bridge
+    ctx.lineWidth = 13;
+    ctx.beginPath(); ctx.arc(300, base + 6, 190, Math.PI, 0); ctx.stroke();
+    ctx.lineWidth = 7;
+    for (const dx of [-150, -75, 0, 75, 150]) { ctx.beginPath(); ctx.moveTo(300 + dx, base - Math.sqrt(190 * 190 - dx * dx) + 4); ctx.lineTo(300 + dx, base); ctx.stroke(); }
+    ctx.fillRect(96, base - 14, 408, 14);
+  } else if (spotIndex === 2) { // Moon Lake: tiered pagoda
+    let w = 118, y = base;
+    for (let i = 0; i < 3; i++) {
+      ctx.fillRect(196 - w / 2, y - 40, w, 40);
+      ctx.beginPath(); ctx.moveTo(196 - w / 2 - 20, y - 40); ctx.lineTo(196, y - 72); ctx.lineTo(196 + w / 2 + 20, y - 40); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = accent; ctx.fillRect(188, y - 30, 16, 20); ctx.fillStyle = dark;
+      y -= 68; w -= 28;
+    }
+  } else if (spotIndex === 3) { // Mist Marsh: dead tree + reeds
+    ctx.lineWidth = 15; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(220, base); ctx.quadraticCurveTo(228, base - 120, 206, base - 196); ctx.stroke();
+    ctx.lineWidth = 8;
+    for (const [x2, y2] of [[128, -238], [292, -228], [176, -268]]) { ctx.beginPath(); ctx.moveTo(212, base - 176); ctx.quadraticCurveTo(212 + (x2 - 212) / 2, base - 216, x2, base + y2); ctx.stroke(); }
+    ctx.lineWidth = 5; ctx.strokeStyle = accent;
+    const rand = seededRand(31);
+    for (let i = 0; i < 26; i++) { const x = 20 + rand() * 520; ctx.beginPath(); ctx.moveTo(x, base + 26); ctx.quadraticCurveTo(x + 6, base - 30, x + (rand() - 0.5) * 36, base - 58 - rand() * 40); ctx.stroke(); }
+  } else if (spotIndex === 4) { // Coral Reef: lit coral heads under the surface
+    const rand = seededRand(47);
+    for (let i = 0; i < 15; i++) {
+      const x = 16 + rand() * 560, h = 34 + rand() * 74;
+      ctx.strokeStyle = i % 3 ? accent : '#ff7d9c'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x, base + 118); ctx.quadraticCurveTo(x + 8, base + 118 - h * 0.6, x - 6, base + 118 - h); ctx.stroke();
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(x, base + 118 - h * 0.45); ctx.lineTo(x + 26, base + 118 - h * 0.8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, base + 118 - h * 0.6); ctx.lineTo(x - 24, base + 118 - h * 0.92); ctx.stroke();
+    }
+  } else if (spotIndex === 5) { // Mountain River: snow peaks
+    for (const [x, w, h] of [[40, 300, 210], [250, 360, 268], [520, 280, 176]]) {
+      ctx.fillStyle = dark;
+      ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x + w / 2, base - h); ctx.lineTo(x + w, base); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#eaf4ff';
+      ctx.beginPath(); ctx.moveTo(x + w / 2 - 34, base - h + 52); ctx.lineTo(x + w / 2, base - h); ctx.lineTo(x + w / 2 + 34, base - h + 52); ctx.lineTo(x + w / 2 + 12, base - h + 38); ctx.lineTo(x + w / 2, base - h + 56); ctx.lineTo(x + w / 2 - 14, base - h + 38); ctx.closePath(); ctx.fill();
+    }
+  } else if (spotIndex === 6) { // Old Harbour: two cranes
+    ctx.lineWidth = 11;
+    for (const [x, h, dir] of [[150, 216, 1], [430, 168, -1]]) {
+      ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x, base - h); ctx.lineTo(x + dir * 190, base - h + 26); ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(x + dir * 160, base - h + 22); ctx.lineTo(x + dir * 160, base - h + 96); ctx.stroke();
+      ctx.fillStyle = accent; ctx.fillRect(x + dir * 160 - 17, base - h + 96, 34, 26); ctx.fillStyle = dark;
+      ctx.lineWidth = 11;
+    }
+  } else { // The Deep Hollow: stone arch with a cold glow
+    ctx.lineWidth = 30;
+    ctx.beginPath(); ctx.arc(280, base + 8, 168, Math.PI, 0); ctx.stroke();
+    const glow = ctx.createRadialGradient(280, base - 60, 8, 280, base - 60, 150);
+    glow.addColorStop(0, 'rgba(127,231,255,0.5)'); glow.addColorStop(1, 'rgba(127,231,255,0)');
+    ctx.fillStyle = glow; ctx.fillRect(110, base - 230, 340, 240);
+  }
+  ctx.restore();
+}
+
+// Weather you can see, not just read: rain/drizzle streaks, mist bands
+// low on the water, storm whitecaps, a red-sky wash. Clear = nothing.
+export function drawWeather(ctx, weatherName, t) {
+  ctx.save();
+  if (weatherName === 'Rain' || weatherName === 'Drizzle' || weatherName === 'Storm') {
+    const n = weatherName === 'Drizzle' ? 90 : 190;
+    const rand = seededRand(weatherName === 'Storm' ? 91 : 57);
+    ctx.strokeStyle = 'rgba(196,226,255,0.55)';
+    ctx.lineWidth = weatherName === 'Drizzle' ? 2 : 3;
+    ctx.lineCap = 'round';
+    const fall = (t * 640) % 980;
+    for (let i = 0; i < n; i++) {
+      const x = rand() * (STAGE_W + 240) - 120;
+      const y = (rand() * 980 + fall) % 980 - 10;
+      const len = weatherName === 'Storm' ? 44 : 30;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - len * 0.32, y + len); ctx.stroke();
+    }
+    if (weatherName === 'Storm') {
+      ctx.strokeStyle = 'rgba(240,250,255,0.8)'; ctx.lineWidth = 5;
+      const randW = seededRand(13);
+      for (let i = 0; i < 22; i++) {
+        const x = randW() * STAGE_W, y = WATER_Y + 40 + randW() * 380;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 34, y - 15, x + 72, y); ctx.stroke();
+      }
+    }
+  } else if (weatherName === 'Mist') {
+    for (let i = 0; i < 5; i++) {
+      const y = WATER_Y + 30 + i * 74;
+      const g = ctx.createLinearGradient(0, y - 26, 0, y + 26);
+      g.addColorStop(0, 'rgba(220,238,255,0)');
+      g.addColorStop(0.5, 'rgba(220,238,255,0.16)');
+      g.addColorStop(1, 'rgba(220,238,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, y - 26, STAGE_W, 52);
+    }
+  } else if (weatherName === 'Red Sky') {
+    const g = ctx.createLinearGradient(0, 0, 0, WATER_Y + 160);
+    g.addColorStop(0, 'rgba(255,84,60,0.20)');
+    g.addColorStop(1, 'rgba(255,84,60,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, STAGE_W, WATER_Y + 160);
+  }
+  ctx.restore();
+}
+
 export function drawCurrentLabel(ctx, spot, hour, t) {
   const y = 772;
   const x = Math.max(380, Math.min(560, silverCurrentCentreX(y, hour, spot, t)));
