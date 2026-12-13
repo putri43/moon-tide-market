@@ -401,15 +401,18 @@ export class MoonTideMarket {
     const rodBend = inFight ? Math.min(1, this.tension / 100) : inCatch ? 0.45 : 0.16;
     const rod = drawAngler(ctx, deckY, rodBend, this.t, dawn);
 
-    // The line: always tied from rod tip to fish mouth or float.
+    // The line: always tied from rod tip to fish mouth or float. It is
+    // only recorded here and drawn on the top layer after every panel
+    // (HUD, catch card, market board), so nothing can cover it.
+    let pendingLine = null;
     if (this.state === 'casting' && this.bobber) {
       const a = this.bobber.anim;
       const x = this.bobber.fromX + (this.bobber.x - this.bobber.fromX) * a;
       const y = this.bobber.fromY + (this.bobber.y - this.bobber.fromY) * a - Math.sin(a * Math.PI) * 190;
-      drawLine(ctx, rod.tipX, rod.tipY, x, y, 30);
+      pendingLine = [rod.tipX, rod.tipY, x, y, 30];
       drawBobber(ctx, x, y, this.t, false);
     } else if (mouth) {
-      drawLine(ctx, rod.tipX, rod.tipY, mouth.x, mouth.y, Math.max(this.tension, 42));
+      pendingLine = [rod.tipX, rod.tipY, mouth.x, mouth.y, Math.max(this.tension, 42)];
       if ((this.state === 'wait' || this.state === 'bite') && this.bobber) {
         drawBobber(ctx, this.bobber.x, this.bobber.y, this.t, this.state === 'bite');
         if (this.state === 'bite') label(ctx, 'BITE!', this.bobber.x, this.bobber.y - 84, 54, '#ffd23e', 'center', 900);
@@ -426,7 +429,7 @@ export class MoonTideMarket {
       ctx.quadraticCurveTo((rod.tipX + aimX) / 2, 210, aimX, WATER_Y + 150);
       ctx.stroke();
       ctx.restore();
-      drawLine(ctx, rod.tipX, rod.tipY, aimX, WATER_Y + 150, 22);
+      pendingLine = [rod.tipX, rod.tipY, aimX, WATER_Y + 150, 22];
       drawBobber(ctx, aimX, WATER_Y + 150, this.t, false);
       if (this.state === 'charging') {
         panel(ctx, 560, 330, 416, 58);
@@ -453,6 +456,8 @@ export class MoonTideMarket {
     if (this.panelMode === 'log') this.drawLog(ctx);
     if (this.panelMode === 'market') this.drawMarketBoard(ctx);
     this.drawButtonBar(ctx);
+    // Top layer: the line over every panel, incl. the market board.
+    if (pendingLine) drawLine(ctx, ...pendingLine);
     drawDepthFooter(ctx);
     this.fishDrawn = fishDrawn;
   }
