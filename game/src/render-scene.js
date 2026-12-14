@@ -212,7 +212,12 @@ export function drawSpotLandmark(ctx, spotIndex, accent, dawn) {
       ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x, base - h); ctx.lineTo(x + dir * 190, base - h + 26); ctx.stroke();
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(x + dir * 160, base - h + 22); ctx.lineTo(x + dir * 160, base - h + 96); ctx.stroke();
-      ctx.fillStyle = accent; ctx.fillRect(x + dir * 160 - 17, base - h + 96, 34, 26); ctx.fillStyle = dark;
+      // Hanging crate: dark silhouette with an accent rim, so it reads
+      // as cargo on the cable, not a floating orange square.
+      ctx.fillRect(x + dir * 160 - 17, base - h + 96, 34, 26);
+      ctx.strokeStyle = accent; ctx.lineWidth = 3;
+      ctx.strokeRect(x + dir * 160 - 17, base - h + 96, 34, 26);
+      ctx.strokeStyle = dark;
       ctx.lineWidth = 11;
     }
   } else { // The Deep Hollow: stone arch with a cold glow
@@ -272,7 +277,9 @@ export function drawWeather(ctx, weatherName, t) {
 
 export function drawCurrentLabel(ctx, spot, hour, t) {
   const y = 772;
-  const x = Math.max(380, Math.min(560, silverCurrentCentreX(y, hour, spot, t)));
+  // Clamp left of the market board (x>=748): the label is ~580 wide,
+  // so centring past 450 would slide its right end under the board.
+  const x = Math.max(360, Math.min(448, silverCurrentCentreX(y, hour, spot, t)));
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(-0.10);

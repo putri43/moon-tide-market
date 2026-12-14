@@ -384,7 +384,9 @@ export class MoonTideMarket {
     if (inFight || shotMarket) {
       const f = this.fish;
       const leapLift = (f.leap || 0) * 90;
-      const cx = shotMarket ? 415 : 500 + (100 - f.distance) * 2.6;
+      // Market fish sits left of the board so its mouth and the line
+      // stay clear of the board's text column.
+      const cx = shotMarket ? 398 : 500 + (100 - f.distance) * 2.6;
       const cy = (shotMarket ? 596 : 566) - leapLift * 0.5;
       const len = shotMarket ? 630 : 780;
       // Shadow under the leap.
@@ -395,9 +397,11 @@ export class MoonTideMarket {
       fishDrawn = { cx, cy, len };
     } else if (inCatch) {
       const f = this.fish;
-      drawSplash(ctx, 1010, 706, 1.1, this.t, 0.4);
-      mouth = drawGiantFish(ctx, { cx: 1006, cy: 528, len: 650, hue: f.species.hue, shape: f.species.shape, bend: 64, angle: -1.02, t: this.t });
-      fishDrawn = { cx: 1006, cy: 528, len: 650 };
+      drawSplash(ctx, 900, 706, 1.1, this.t, 0.4);
+      // Whole fish inside the frame: mouth clear of the CAUGHT panel
+      // (x>=1136), tail fork above the today strip (y>=806).
+      mouth = drawGiantFish(ctx, { cx: 955, cy: 435, len: 550, hue: f.species.hue, shape: f.species.shape, bend: 60, angle: -0.92, t: this.t });
+      fishDrawn = { cx: 955, cy: 435, len: 550 };
     } else if (this.state === 'wait' || this.state === 'bite' || shotCast) {
       // A big shadow rises under the float, inside the current.
       const bx = this.bobber ? this.bobber.x : 700;
@@ -422,9 +426,12 @@ export class MoonTideMarket {
     const rod = drawAngler(ctx, deckY, rodBend, this.t, dawn);
 
     // The line: always tied from rod tip to fish mouth or float. It is
-    // only recorded here and drawn on the top layer after every panel
-    // (HUD, catch card, market board), so nothing can cover it.
+    // recorded here and drawn after the weather but BEFORE every panel
+    // (HUD, catch card, market board): panels occlude the line where
+    // they overlap, so no panel text is ever crossed by it, while the
+    // visible segments still read rod -> fish at judge scale.
     let pendingLine = null;
+    let castLabel = false;
     if (this.state === 'casting' && this.bobber) {
       const a = this.bobber.anim;
       const x = this.bobber.fromX + (this.bobber.x - this.bobber.fromX) * a;
@@ -467,18 +474,20 @@ export class MoonTideMarket {
       ctx.stroke();
       ctx.restore();
       drawBobber(ctx, this.bobber.x, this.bobber.y, this.t, false);
-      label(ctx, 'CAST INTO THE CURRENT +BITE', this.bobber.x - 40, 392, 40, '#ffd23e', 'center', 900);
+      castLabel = true;
     }
 
     drawWeather(ctx, this.weather.name, this.t);
+    if (pendingLine) drawLine(ctx, ...pendingLine);
+    // Cast callout on top of the line, shifted left so the rod and
+    // line never cross the "+BITE" end of the text.
+    if (castLabel) label(ctx, 'CAST INTO THE CURRENT +BITE', this.bobber.x - 150, 392, 40, '#ffd23e', 'center', 900);
     this.drawHud(ctx);
     if (inCatch && this.lastCatch) this.drawCatchCard(ctx);
     if (this.panelMode === 'shop') this.drawShop(ctx);
     if (this.panelMode === 'log') this.drawLog(ctx);
     if (this.panelMode === 'market') this.drawMarketBoard(ctx);
     this.drawButtonBar(ctx);
-    // Top layer: the line over every panel, incl. the market board.
-    if (pendingLine) drawLine(ctx, ...pendingLine);
     drawDepthFooter(ctx);
     this.fishDrawn = fishDrawn;
   }
