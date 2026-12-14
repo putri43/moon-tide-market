@@ -9,8 +9,10 @@ function spinePoint(t, len, bend) {
 }
 
 function bodyHalfWidth(t, len, shape) {
-  const fat = shape === 'deep' ? 0.148 : shape === 'flat' ? 0.19 : shape === 'long' ? 0.10 : 0.122;
-  const profile = Math.sin(Math.pow(t, 0.82) * Math.PI * 0.94 + 0.05) * (1 - Math.max(0, t - 0.86) * 1.15);
+  // Poster proportions, not balloon: slimmer bodies, deepest just
+  // behind the gill, a real head the eye and mouth can sit on.
+  const fat = shape === 'deep' ? 0.116 : shape === 'flat' ? 0.148 : shape === 'long' ? 0.086 : 0.102;
+  const profile = Math.sin(Math.pow(t, 0.72) * Math.PI * 0.92 + 0.04) * (1 - Math.max(0, t - 0.88) * 0.85);
   return Math.max(2, profile * len * fat);
 }
 
